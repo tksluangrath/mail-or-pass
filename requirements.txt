@@ -1,0 +1,12 @@
+openml
+scikit-learn
+xgboost
+codecarbon
+pandas
+numpy
+matplotlib
+seaborn
+jupyter
+plotly
+dash
+jupyter-dash
