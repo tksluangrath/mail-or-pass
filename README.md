@@ -1,6 +1,12 @@
+---
+noteId: "2fde52d0a03b11f196137964a8fd1063"
+tags: []
+
+---
+
 # Worth Mailing
 
-## Do you trust the score enough to spend $2 on it?
+## The question
 
 A charity sends 82,000 mailers. Each costs $2. Most households won't donate. The model's job is to rank who's worth contacting — but that ranking is only useful if the probabilities behind it are trustworthy. A score of 0.8 should mean an 80% chance of donating. Most models don't come close. This project measures that gap, applies three different fixes, and asks whether the improvement is worth the compute.
 
@@ -44,9 +50,9 @@ Every training and calibration run is tracked for energy consumption using <a hr
 
 ## Results
 
-Isotonic regression on XGBoost cut Expected Calibration Error (ECE) the most for the least compute. Platt scaling got 80% of that improvement at a third of the cost. Temperature scaling barely moved the numbers on any model — it comes from deep learning and doesn't translate well to tabular classifiers.
+Platt scaling on the random forest gave the best ECE-per-CO2 return: it cut Expected Calibration Error (ECE) by 0.0283, from 0.0334 to 0.0052, at a cost of 0.000261 grams of CO2. Isotonic regression on the same model reduced ECE further, to 0.0046, at a nearly identical compute cost, and isotonic beat Platt scaling on every model in the grid — on XGBoost, Platt actually made ECE worse (0.0096, up from 0.0068 uncalibrated) while isotonic brought it down to 0.0042. Temperature scaling pushed every model's ECE to roughly 0.385; the implementation here needs pre-sigmoid logits, not the post-sigmoid probabilities this pipeline exposes, so it doesn't translate to tabular classifiers built this way.
 
-At a simulated 10,000-piece mailing budget, the calibrated model's contact list cost **$84.61 less** to run than the uncalibrated baseline.
+At a simulated 10,000-piece mailing budget, calibrating with isotonic regression cut **$84.61** off the uncalibrated contact list's cost. At 100,000 pieces, that gap scales to $846.10.
 
 ---
 
