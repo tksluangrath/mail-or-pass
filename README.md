@@ -28,7 +28,7 @@ ECE on the test set (lower is better):
 - Platt scaling made XGBoost slightly worse.
 - Platt scaling on the random forest gave the best ECE gain per gram of CO2. It cut ECE by 0.0283 for about 0.00027 g of CO2. The calibration cost is tiny at this data size.
 - Temperature scaling made every model much worse. It expects raw logits, but this pipeline gives it probabilities, so it does not fit these models as written.
-- For a 10,000-piece mailing, the uncalibrated model's scores estimate $84.61 less wasted mail than the calibrated model's scores. In other words, the uncalibrated scores make the mailing look cheaper than it is.
+- The notebook picks the 10,000 top-scored households twice: once with uncalibrated logistic regression and once with isotonic-calibrated logistic regression. For each list, it uses that model's own probabilities to estimate the cost of mailing non-donors ($2 each). The uncalibrated estimate is $84.61 lower. The notebook prints this as `$-84.61` (uncalibrated minus calibrated). This is a gap between two estimates for two different lists. It is not a measured saving, and it is not checked against who actually donated.
 
 ## Project layout
 
