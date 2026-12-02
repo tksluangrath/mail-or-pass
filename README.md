@@ -1,9 +1,3 @@
----
-noteId: "2fde52d0a03b11f196137964a8fd1063"
-tags: []
-
----
-
 # Worth Mailing
 
 ## The question
