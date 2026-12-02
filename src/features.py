@@ -1,6 +1,6 @@
 import pandas as pd
 
-# ponytail: ordinal codes, not one-hot (109 category columns would become thousands).
+# Ordinal codes, not one-hot (109 category columns would become thousands).
 
 
 def fit_preprocessor(X_train, drop_cols):
