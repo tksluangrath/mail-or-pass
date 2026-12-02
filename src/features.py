@@ -1,9 +1,6 @@
 import pandas as pd
 
-# ponytail: ordinal-encode categoricals instead of one-hot — 109 category columns
-# would blow up to thousands of one-hot columns; ordinal codes keep tree models
-# and logistic regression tractable. Upgrade to target/one-hot encoding if a
-# model's performance is bottlenecked on categorical representation.
+# ponytail: ordinal codes, not one-hot (109 category columns would become thousands).
 
 
 def fit_preprocessor(X_train, drop_cols):
@@ -21,7 +18,7 @@ def fit_preprocessor(X_train, drop_cols):
 def apply_preprocessor(X, artifacts):
     X = X[artifacts["keep_cols"]].copy()
     for c, categories in artifacts["cat_categories"].items():
-        # -1 (unseen/missing) becomes its own code, matching the EDA "missing category" decision
+        # unseen or missing values get code -1
         X[c] = pd.Categorical(X[c], categories=categories).codes.astype(float)
     for c, fill_value in artifacts["medians"].items():
         X[c] = X[c].fillna(fill_value)

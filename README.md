@@ -1,76 +1,69 @@
-# Worth Mailing
+# Mail or Pass
 
-## The question
+A charity pays about $2 to mail each household, and most households will not donate. A model can score each household and help pick who to mail. But the scores are only useful if they are calibrated: a score of 0.8 should mean an 80% chance of donating.
 
-A charity sends 82,000 mailers. Each costs $2. Most households won't donate. The model's job is to rank who's worth contacting — but that ranking is only useful if the probabilities behind it are trustworthy. A score of 0.8 should mean an 80% chance of donating. Most models don't come close. This project measures that gap, applies three different fixes, and asks whether the improvement is worth the compute.
+This project checks how well calibrated three models are, tries three ways to fix them, and measures how much energy and CO2 each fix costs.
 
----
+## What it does
 
-## Background
-
-Direct mail is still one of the most effective channels in nonprofit fundraising. <a href="https://blog.crst.net/direct-mail-response-rates/">Response rates average 4.4%</a>, which sounds low until you compare it to email's sub-1%. For a charity working a lapsed-donor list, it can reach double digits. The math is simple: a higher response rate from a better-targeted list means fewer wasted mailings and more donations per dollar spent.
-
-Targeting models are supposed to help with that. They assign each household a probability of donating, and you mail the ones above a certain threshold. The problem is that most of those probabilities are wrong in a predictable way.
-
-Tree-based models like random forests and gradient boosting (XGBoost) are well-documented to be overconfident. A score of 0.8 often reflects a true likelihood closer to 0.6. <a href="https://mbrenndoerfer.com/writing/calibration-machine-learning-confidence-accuracy-ece">This happens because the training objective rewards ranking the right answer highest, not estimating how often the model will actually be right.</a> The model learns to discriminate, not to quantify uncertainty.
-
-<a href="https://arxiv.org/pdf/2406.04068">This miscalibration is well-documented in the research literature</a>, but in practice most teams stop at accuracy or AUC and never check whether the probabilities themselves are reliable. For a mailing campaign where every send costs money, that's a problem. You're not just ranking — you're making a $2 decision per household, and the score is what you're trusting to make it.
-
-Calibration methods (Platt scaling, isotonic regression, temperature scaling) can correct the gap after training, without changing the underlying model. This project applies all three to three models — logistic regression, random forest, and XGBoost — and measures whether the correction is worth the additional compute.
-
----
-
-## The problem in plain terms
-
-When a model predicts a 70% chance of donation, it should be right about 70% of the time across similar households. When it's not — when 70% really means 55% — the contact list it produces is mispriced. You're mailing people the model was overconfident about, and skipping people it was too dismissive of.
-
-That mispricing has a dollar cost. At 10,000 pieces, the gap between a miscalibrated and a well-calibrated contact list in this study came to $84.61. Not a rounding error for a campaign running on thin margins.
-
----
-
-## What this study does
-
-Three models trained on the KDD98 charity mailing dataset (82,318 households, 1998 campaign, via <a href="https://www.openml.org/d/23517">OpenML ID 23517</a>):
-
-- **Logistic regression** — well-calibrated by default, used as the baseline
-- **Random forest** — overconfident, pushes probabilities toward 0 and 1
-- **XGBoost** — also overconfident, different pattern from random forest
-
-Each model is corrected with three calibration methods, producing a 3x4 comparison grid of reliability scores before and after.
-
-Every training and calibration run is tracked for energy consumption using <a href="https://codecarbon.io">CodeCarbon</a>. The ECE improvement is then weighed against the compute cost — a tradeoff most calibration studies ignore.
-
----
+- Loads the KDD Cup 1998 charity mailing dataset from OpenML (dataset ID 42343). It has 82,318 households, and about 11.8% of them donated.
+- Trains three models: logistic regression, random forest, and XGBoost.
+- Applies three calibration methods to each model: Platt scaling, isotonic regression, and temperature scaling.
+- Scores each result with Expected Calibration Error (ECE), Brier score, and ROC-AUC. Lower ECE is better.
+- Tracks energy use and CO2 for every training and calibration run with [CodeCarbon](https://codecarbon.io).
+- Estimates the dollar cost of a 10,000-piece mailing chosen by an uncalibrated model versus a calibrated one.
+- Includes a small Dash dashboard for exploring the data.
 
 ## Results
 
-Platt scaling on the random forest gave the best ECE-per-CO2 return: it cut Expected Calibration Error (ECE) by 0.0283, from 0.0334 to 0.0052, at a cost of 0.000261 grams of CO2. Isotonic regression on the same model reduced ECE further, to 0.0046, at a nearly identical compute cost, and isotonic beat Platt scaling on every model in the grid — on XGBoost, Platt actually made ECE worse (0.0096, up from 0.0068 uncalibrated) while isotonic brought it down to 0.0042. Temperature scaling pushed every model's ECE to roughly 0.385; the implementation here needs pre-sigmoid logits, not the post-sigmoid probabilities this pipeline exposes, so it doesn't translate to tabular classifiers built this way.
+ECE on the test set (lower is better):
 
-At a simulated 10,000-piece mailing budget, calibrating with isotonic regression cut **$84.61** off the uncalibrated contact list's cost. At 100,000 pieces, that gap scales to $846.10.
+| Model | Uncalibrated | Platt | Isotonic | Temperature |
+|-------|-------------|-------|----------|-------------|
+| Logistic regression | 0.0056 | 0.0031 | 0.0029 | 0.3852 |
+| Random forest | 0.0334 | 0.0052 | 0.0046 | 0.3857 |
+| XGBoost | 0.0068 | 0.0096 | 0.0042 | 0.3852 |
 
----
+- Isotonic regression gave the lowest ECE for every model.
+- Platt scaling made XGBoost slightly worse.
+- Platt scaling on the random forest gave the best ECE gain per gram of CO2. It cut ECE by 0.0283 for about 0.00027 g of CO2. The calibration cost is tiny at this data size.
+- Temperature scaling made every model much worse. It expects raw logits, but this pipeline gives it probabilities, so it does not fit these models as written.
+- For a 10,000-piece mailing, the uncalibrated model's scores estimate $84.61 less wasted mail than the calibrated model's scores. In other words, the uncalibrated scores make the mailing look cheaper than it is.
 
-## Running it
+## Project layout
 
-```bash
-pip install -r requirements.txt
-jupyter notebook notebooks/analysis.ipynb
+```
+notebooks/
+  analysis.ipynb   The full study
+  emissions.csv    CodeCarbon log from the runs
+src/
+  data.py          Loads the dataset and splits it into train, calibration, and test sets
+  features.py      Fills missing values and encodes categories
+requirements.txt
 ```
 
-The dataset fetches automatically from OpenML on first run.
+## Setup
 
----
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-## Dataset
+## How to run
 
-KDD Cup 1998 direct mailing dataset. 82,318 household records from a veterans' charity campaign. Binary target: whether the household donated. <a href="https://www.openml.org/d/23517">OpenML ID 23517</a>.
+Run this from the repo root. `PYTHONPATH=.` lets the notebook import from `src`.
 
-Original competition: <a href="https://kdd.org/kdd-cup/view/kdd-cup-1998">KDD Cup 1998</a>
+```bash
+PYTHONPATH=. jupyter notebook notebooks/analysis.ipynb
+```
 
----
+The dataset downloads from OpenML the first time you run it.
 
-## About
+## Data
 
-Part of a portfolio focused on practical ML — where the question isn't just model accuracy but whether the output is trustworthy enough to act on, and at what cost.
+KDD Cup 1998 direct mailing data from a veterans' charity. The target is whether a household donated. See [OpenML dataset 42343](https://www.openml.org/d/42343) and the [KDD Cup 1998 page](https://kdd.org/kdd-cup/view/kdd-cup-1998).
 
-<a href="https://tksluangrath.github.io">tksluangrath.github.io</a>
+## License
+
+MIT. See `LICENSE`.
