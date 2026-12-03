@@ -8,7 +8,7 @@ def fit_preprocessor(X_train, drop_cols):
     medians = {}
     cat_categories = {}
     for c in keep_cols:
-        if X_train[c].dtype.name == "category" or X_train[c].dtype == object:
+        if not pd.api.types.is_numeric_dtype(X_train[c]):
             cat_categories[c] = list(X_train[c].astype("category").cat.categories)
         else:
             medians[c] = X_train[c].median()
