@@ -9,4 +9,3 @@ seaborn
 jupyter
 plotly
 dash
-jupyter-dash

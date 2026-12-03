@@ -4,13 +4,8 @@ from sklearn.model_selection import train_test_split
 
 
 def load_kdd98() -> tuple[pd.DataFrame, pd.Series]:
-    try:
-        dataset = openml.datasets.get_dataset(42343)
-        X, y, _, _ = dataset.get_data(target=dataset.default_target_attribute)
-    except Exception:
-        raise RuntimeError(
-            "OpenML fetch failed for dataset 42343 — check network and dataset ID."
-        )
+    dataset = openml.datasets.get_dataset(42343)
+    X, y, _, _ = dataset.get_data(target=dataset.default_target_attribute)
     return X, y
 
 
